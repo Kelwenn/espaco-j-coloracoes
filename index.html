@@ -1,0 +1,2863 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="description" content="Sistema de cadastro de clientes e colorações para salão de beleza - Espaço J">
+    <meta name="theme-color" content="#2d5a27">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Espaço J">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" id="app-manifest" href="data:application/json;charset=utf-8,">
+    <title>Espaço J - Sistema de Cadastro</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            padding-bottom: 60px;
+        }
+        .logo {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+        .client-card {
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .client-card:hover {
+            transform: translateY(-5px);
+        }
+        .client-card:active {
+            transform: translateY(-2px);
+        }
+        .offline-badge {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .backup-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .btn-backup {
+            margin: 5px;
+        }
+        #fileInput {
+            display: none;
+        }
+        .toast-container {
+            position: fixed;
+            top: 70px;
+            right: 10px;
+            z-index: 9999;
+        }
+        .photo-preview {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+        @media (max-width: 768px) {
+            .client-card {
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, #2d5a27, #4a7c59);">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" href="#" onclick="loadHome(); return false;">
+                <img id="logo-img" src="data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='40' height='40' rx='20' fill='%232d5a27'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial' font-size='20' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='middle'%3EE%3C/text%3E%3C/svg%3E" alt="Espaço J" class="logo me-2" onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg width=\'40\' height=\'40\' viewBox=\'0 0 40 40\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Crect width=\'40\' height=\'40\' rx=\'20\' fill=\'%232d5a27\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' font-family=\'Arial\' font-size=\'20\' font-weight=\'bold\' fill=\'white\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EE%3C/text%3E%3C/svg%3E'">
+                <span class="fw-bold">Espaço J</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="loadHome(); return false;">
+                            <i class="fas fa-home me-1"></i>Início
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="loadCadastro(); return false;">
+                            <i class="fas fa-user-plus me-1"></i>Cadastrar
+                        </a>
+                    </li>
+                    <li class="nav-item" id="installButtonContainer" style="display: none;">
+                        <a class="nav-link" href="#" id="installButton" onclick="installPWA(); return false;">
+                            <i class="fas fa-download me-1"></i>Instalar App
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-cog me-1"></i>Configurações
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="showBackupMenu(); return false;">
+                                <i class="fas fa-download me-2"></i>Backup / Restore
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" onclick="confirmClearData(); return false;">
+                                <i class="fas fa-trash me-2"></i>Limpar Dados
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Toast Container -->
+    <div class="toast-container"></div>
+
+    <!-- Main Content -->
+    <main class="container my-4" id="main-content">
+        <!-- Conteúdo será carregado dinamicamente aqui -->
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-3 mt-5" style="background: linear-gradient(135deg, #2d5a27, #4a7c59); color: white;">
+        <div class="container">
+            <p class="mb-0 fw-bold">&copy; 2025 Espaço J - Salão de Beleza. Todos os direitos reservados.</p>
+            <p class="mb-0 small">Aplicativo Offline - Funciona sem internet</p>
+        </div>
+    </footer>
+
+    <!-- Hidden file input for restore -->
+    <input type="file" id="fileInput" accept=".json,.db">
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // ========== PWA - Web App Manifest ==========
+        // Criar manifest dinamicamente
+        function createManifest() {
+            const manifest = {
+                "name": "Espaço J - Sistema de Cadastro",
+                "short_name": "Espaço J",
+                "description": "Sistema de cadastro de clientes e colorações para salão de beleza",
+                "start_url": window.location.href,
+                "display": "standalone",
+                "background_color": "#2d5a27",
+                "theme_color": "#2d5a27",
+                "orientation": "portrait",
+                "icons": [
+                    {
+                        "src": "data:image/svg+xml,%3Csvg width='192' height='192' viewBox='0 0 192 192' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='192' height='192' rx='40' fill='%232d5a27'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial' font-size='96' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='middle'%3EE%3C/text%3E%3C/svg%3E",
+                        "sizes": "192x192",
+                        "type": "image/svg+xml",
+                        "purpose": "any maskable"
+                    },
+                    {
+                        "src": "data:image/svg+xml,%3Csvg width='512' height='512' viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='512' height='512' rx='100' fill='%232d5a27'/%3E%3Ctext x='50%25' y='50%25' font-family='Arial' font-size='256' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='middle'%3EE%3C/text%3E%3C/svg%3E",
+                        "sizes": "512x512",
+                        "type": "image/svg+xml",
+                        "purpose": "any maskable"
+                    }
+                ]
+            };
+            
+            const manifestJson = JSON.stringify(manifest);
+            const manifestBlob = new Blob([manifestJson], { type: 'application/json' });
+            const manifestUrl = URL.createObjectURL(manifestBlob);
+            
+            const manifestLink = document.getElementById('app-manifest');
+            if (manifestLink) {
+                manifestLink.href = manifestUrl;
+            }
+        }
+        
+        // ========== PWA - Service Worker ==========
+        // Criar Service Worker inline
+        function createServiceWorker() {
+            const swCode = `
+                const CACHE_NAME = 'espaco-j-v1';
+                const urlsToCache = [
+                    './',
+                    'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css',
+                    'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js',
+                    'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css'
+                ];
+                
+                self.addEventListener('install', (event) => {
+                    event.waitUntil(
+                        caches.open(CACHE_NAME)
+                            .then((cache) => cache.addAll(urlsToCache))
+                            .catch(() => {})
+                    );
+                });
+                
+                self.addEventListener('fetch', (event) => {
+                    event.respondWith(
+                        caches.match(event.request)
+                            .then((response) => response || fetch(event.request))
+                            .catch(() => {})
+                    );
+                });
+            `;
+            
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(swBlob);
+            
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register(swUrl)
+                    .then((registration) => {
+                        console.log('✅ Service Worker registrado:', registration);
+                    })
+                    .catch((error) => {
+                        console.warn('⚠️ Erro ao registrar Service Worker:', error);
+                    });
+            }
+        }
+        
+        // ========== PWA - Instalação ==========
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const installButton = document.getElementById('installButtonContainer');
+            if (installButton) {
+                installButton.style.display = 'block';
+            }
+        });
+        
+        window.addEventListener('appinstalled', () => {
+            console.log('✅ App instalado com sucesso!');
+            deferredPrompt = null;
+            const installButton = document.getElementById('installButtonContainer');
+            if (installButton) {
+                installButton.style.display = 'none';
+            }
+            showToast('App instalado com sucesso!', 'success');
+        });
+        
+        async function installPWA() {
+            if (!deferredPrompt) {
+                showToast('O app já está instalado ou não pode ser instalado neste dispositivo.', 'info');
+                return;
+            }
+            
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            
+            if (outcome === 'accepted') {
+                console.log('✅ Usuário aceitou a instalação');
+            } else {
+                console.log('❌ Usuário rejeitou a instalação');
+            }
+            
+            deferredPrompt = null;
+            const installButton = document.getElementById('installButtonContainer');
+            if (installButton) {
+                installButton.style.display = 'none';
+            }
+        }
+        
+        // Verificar se já está instalado
+        if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+            const installButton = document.getElementById('installButtonContainer');
+            if (installButton) {
+                installButton.style.display = 'none';
+            }
+        }
+        
+        // Inicializar PWA
+        createManifest();
+        if (window.location.protocol !== 'file:') {
+            createServiceWorker();
+        }
+        
+        // Detectar se está rodando em file:// (Android local)
+        const isFileProtocol = window.location.protocol === 'file:';
+        
+        if (isFileProtocol) {
+            console.warn('⚠️ Rodando em modo file:// - Algumas funcionalidades podem não funcionar');
+            console.info('💡 Para instalar como app, abra este arquivo através de um servidor web (HTTP/HTTPS)');
+        }
+
+        // Função para carregar sql.js dinamicamente quando necessário
+        let sqlJsReady = false;
+        window.loadSqlJs = async function() {
+            if (sqlJsReady) return true;
+            if (typeof initSqlJs !== 'undefined') {
+                sqlJsReady = true;
+                return true;
+            }
+            try {
+                const script = document.createElement('script');
+                script.src = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js';
+                document.head.appendChild(script);
+                await new Promise((resolve, reject) => {
+                    script.onload = () => {
+                        setTimeout(() => {
+                            if (typeof initSqlJs !== 'undefined') {
+                                sqlJsReady = true;
+                                console.log('✅ sql.js carregado');
+                                resolve();
+                            } else {
+                                reject(new Error('sql.js não inicializado'));
+                            }
+                        }, 500);
+                    };
+                    script.onerror = () => reject(new Error('Erro ao carregar sql.js'));
+                });
+                return true;
+            } catch (error) {
+                console.warn('⚠️ sql.js não carregou:', error);
+                return false;
+            }
+        };
+    </script>
+    
+    <!-- Database JS (embutido) -->
+    <script>
+// Sistema de banco de dados IndexedDB para Espaço J
+class EspacoJDatabase {
+    constructor() {
+        this.dbName = 'EspacoJDB';
+        this.version = 1;
+        this.db = null;
+    }
+
+    async init() {
+        return new Promise((resolve, reject) => {
+            if (!window.indexedDB) {
+                const error = new Error('IndexedDB não está disponível neste navegador');
+                console.error('❌', error.message);
+                reject(error);
+                return;
+            }
+
+            try {
+                const request = indexedDB.open(this.dbName, this.version);
+
+                request.onerror = (event) => {
+                    const error = request.error || event.target.error;
+                    console.error('❌ Erro ao abrir IndexedDB:', error);
+                    reject(error);
+                };
+
+                request.onsuccess = () => {
+                    this.db = request.result;
+                    console.log('✅ IndexedDB inicializado com sucesso');
+                    resolve(this.db);
+                };
+
+                request.onupgradeneeded = (event) => {
+                    try {
+                        const db = event.target.result;
+
+                        if (!db.objectStoreNames.contains('clientes')) {
+                            const clientesStore = db.createObjectStore('clientes', { keyPath: 'id', autoIncrement: true });
+                            clientesStore.createIndex('nome', 'nome', { unique: false });
+                            clientesStore.createIndex('telefone', 'telefone', { unique: false });
+                            clientesStore.createIndex('data_cadastro', 'data_cadastro', { unique: false });
+                            console.log('✅ Object Store "clientes" criado');
+                        }
+
+                        if (!db.objectStoreNames.contains('coloracoes')) {
+                            const coloracoesStore = db.createObjectStore('coloracoes', { keyPath: 'id', autoIncrement: true });
+                            coloracoesStore.createIndex('cliente_id', 'cliente_id', { unique: false });
+                            coloracoesStore.createIndex('data_coloracao', 'data_coloracao', { unique: false });
+                            console.log('✅ Object Store "coloracoes" criado');
+                        }
+                    } catch (error) {
+                        console.error('❌ Erro ao criar object stores:', error);
+                        reject(error);
+                    }
+                };
+
+                request.onblocked = () => {
+                    console.warn('⚠️ IndexedDB bloqueado - feche outras abas do aplicativo');
+                };
+            } catch (error) {
+                console.error('❌ Erro ao inicializar IndexedDB:', error);
+                reject(error);
+            }
+        });
+    }
+
+    async getAllClientes(searchQuery = '') {
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(['clientes'], 'readonly');
+            const store = transaction.objectStore('clientes');
+            const request = store.getAll();
+
+            request.onsuccess = () => {
+                let clientes = request.result;
+
+                if (searchQuery) {
+                    const query = searchQuery.toLowerCase();
+                    clientes = clientes.filter(c =>
+                        c.nome.toLowerCase().includes(query) ||
+                        c.telefone.includes(query)
+                    );
+                }
+
+                clientes.sort((a, b) => {
+                    const dateA = new Date(a.data_cadastro || 0);
+                    const dateB = new Date(b.data_cadastro || 0);
+                    return dateB - dateA;
+                });
+
+                resolve(clientes);
+            };
+
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    async getCliente(id) {
+        return new Promise(async (resolve, reject) => {
+            try {
+                const transaction = this.db.transaction(['clientes'], 'readonly');
+                const store = transaction.objectStore('clientes');
+                const request = store.get(id);
+
+                request.onsuccess = async () => {
+                    const cliente = request.result;
+                    if (cliente) {
+                        try {
+                            const coloracoes = await this.getColoracoesByCliente(id);
+                            cliente.coloracoes = coloracoes;
+                        } catch (error) {
+                            console.error('Erro ao buscar colorações:', error);
+                            cliente.coloracoes = [];
+                        }
+                        resolve(cliente);
+                    } else {
+                        resolve(null);
+                    }
+                };
+
+                request.onerror = () => reject(request.error);
+            } catch (error) {
+                reject(error);
+            }
+        });
+    }
+
+    async addCliente(cliente) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(['clientes'], 'readwrite');
+            const store = transaction.objectStore('clientes');
+
+            cliente.data_cadastro = cliente.data_cadastro || new Date().toISOString();
+
+            const request = store.add(cliente);
+
+            request.onsuccess = () => {
+                cliente.id = request.result;
+                resolve(cliente);
+            };
+
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    async updateCliente(id, cliente) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(['clientes'], 'readwrite');
+            const store = transaction.objectStore('clientes');
+
+            const getRequest = store.get(id);
+
+            getRequest.onsuccess = () => {
+                const existing = getRequest.result;
+                if (!existing) {
+                    reject(new Error('Cliente não encontrado'));
+                    return;
+                }
+
+                Object.assign(existing, cliente);
+                existing.id = id;
+                if (!existing.data_cadastro) {
+                    existing.data_cadastro = new Date().toISOString();
+                }
+
+                const updateRequest = store.put(existing);
+
+                updateRequest.onsuccess = () => resolve(existing);
+                updateRequest.onerror = () => reject(updateRequest.error);
+            };
+
+            getRequest.onerror = () => reject(getRequest.error);
+        });
+    }
+
+    async deleteCliente(id) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(['clientes', 'coloracoes'], 'readwrite');
+            const clientesStore = transaction.objectStore('clientes');
+            const coloracoesStore = transaction.objectStore('coloracoes');
+
+            const coloracoesIndex = coloracoesStore.index('cliente_id');
+            const coloracoesRequest = coloracoesIndex.getAll(id);
+
+            coloracoesRequest.onsuccess = () => {
+                coloracoesRequest.result.forEach(coloracao => {
+                    coloracoesStore.delete(coloracao.id);
+                });
+
+                const deleteRequest = clientesStore.delete(id);
+
+                deleteRequest.onsuccess = () => resolve();
+                deleteRequest.onerror = () => reject(deleteRequest.error);
+            };
+
+            coloracoesRequest.onerror = () => reject(coloracoesRequest.error);
+        });
+    }
+
+    async getColoracoesByCliente(clienteId) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(['coloracoes'], 'readonly');
+            const store = transaction.objectStore('coloracoes');
+            const index = store.index('cliente_id');
+            const request = index.getAll(clienteId);
+
+            request.onsuccess = () => {
+                const coloracoes = request.result;
+                coloracoes.sort((a, b) => {
+                    const dateA = new Date(a.data_coloracao || 0);
+                    const dateB = new Date(b.data_coloracao || 0);
+                    return dateB - dateA;
+                });
+                resolve(coloracoes);
+            };
+
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    async addColoracao(coloracao) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(['coloracoes'], 'readwrite');
+            const store = transaction.objectStore('coloracoes');
+
+            coloracao.data_cadastro = coloracao.data_cadastro || new Date().toISOString();
+
+            const request = store.add(coloracao);
+
+            request.onsuccess = () => {
+                coloracao.id = request.result;
+                resolve(coloracao);
+            };
+
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    async updateColoracao(id, coloracao) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(['coloracoes'], 'readwrite');
+            const store = transaction.objectStore('coloracoes');
+
+            const getRequest = store.get(id);
+
+            getRequest.onsuccess = () => {
+                const existing = getRequest.result;
+                if (!existing) {
+                    reject(new Error('Coloração não encontrada'));
+                    return;
+                }
+
+                Object.assign(existing, coloracao);
+                existing.id = id;
+                if (!existing.data_cadastro) {
+                    existing.data_cadastro = new Date().toISOString();
+                }
+
+                const updateRequest = store.put(existing);
+
+                updateRequest.onsuccess = () => resolve(existing);
+                updateRequest.onerror = () => reject(updateRequest.error);
+            };
+
+            getRequest.onerror = () => reject(getRequest.error);
+        });
+    }
+
+    async getColoracao(id) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(['coloracoes'], 'readonly');
+            const store = transaction.objectStore('coloracoes');
+            const request = store.get(id);
+
+            request.onsuccess = () => {
+                resolve(request.result);
+            };
+
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    async deleteColoracao(id) {
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(['coloracoes'], 'readwrite');
+            const store = transaction.objectStore('coloracoes');
+
+            const deleteRequest = store.delete(id);
+
+            deleteRequest.onsuccess = () => resolve();
+            deleteRequest.onerror = () => reject(deleteRequest.error);
+        });
+    }
+
+    async exportData() {
+        try {
+            const clientes = await this.getAllClientes();
+            const allColoracoes = [];
+
+            for (const cliente of clientes) {
+                const coloracoes = await this.getColoracoesByCliente(cliente.id);
+                allColoracoes.push(...coloracoes);
+            }
+
+            const exportData = {
+                version: '1.0',
+                exportDate: new Date().toISOString(),
+                clientes: clientes,
+                coloracoes: allColoracoes
+            };
+
+            return JSON.stringify(exportData, null, 2);
+        } catch (error) {
+            throw new Error('Erro ao exportar dados: ' + error.message);
+        }
+    }
+
+    async exportDataToDB() {
+        try {
+            if (typeof initSqlJs === 'undefined') {
+                const loaded = await window.loadSqlJs();
+                if (!loaded) {
+                    throw new Error('Biblioteca sql.js não carregada. Verifique sua conexão com a internet.');
+                }
+            }
+
+            const SQL = await initSqlJs({
+                locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}`
+            });
+
+            const db = new SQL.Database();
+
+            db.run(`CREATE TABLE IF NOT EXISTS clientes (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, telefone TEXT NOT NULL, foto_path TEXT, data_cadastro TEXT)`);
+            db.run(`CREATE TABLE IF NOT EXISTS coloracoes (id INTEGER PRIMARY KEY AUTOINCREMENT, cliente_id INTEGER NOT NULL, marca_coloracao TEXT NOT NULL, codigo_coloracao TEXT, data_coloracao TEXT NOT NULL, foto_coloracao_path TEXT, data_cadastro TEXT, FOREIGN KEY (cliente_id) REFERENCES clientes (id) ON DELETE CASCADE)`);
+
+            const clientes = await this.getAllClientes();
+            const idMapping = {};
+
+            for (const cliente of clientes) {
+                const stmt = db.prepare(`INSERT INTO clientes (nome, telefone, foto_path, data_cadastro) VALUES (?, ?, ?, ?)`);
+                stmt.run([cliente.nome, cliente.telefone, cliente.foto_path || null, cliente.data_cadastro || new Date().toISOString()]);
+                stmt.free();
+            }
+
+            const insertedClientes = db.exec('SELECT id, nome, telefone FROM clientes ORDER BY id');
+            if (insertedClientes.length > 0) {
+                const insertedRows = insertedClientes[0].values;
+                const clientesMap = new Map();
+                
+                for (const cliente of clientes) {
+                    const key = `${cliente.nome}|${cliente.telefone}`;
+                    clientesMap.set(key, cliente.id);
+                }
+                
+                for (const row of insertedRows) {
+                    const [newId, nome, telefone] = row;
+                    const key = `${nome}|${telefone}`;
+                    const oldId = clientesMap.get(key);
+                    if (oldId) {
+                        idMapping[oldId] = newId;
+                    }
+                }
+            }
+
+            for (const cliente of clientes) {
+                const coloracoes = await this.getColoracoesByCliente(cliente.id);
+                const newClienteId = idMapping[cliente.id];
+
+                if (newClienteId) {
+                    for (const coloracao of coloracoes) {
+                        const stmt = db.prepare(`INSERT INTO coloracoes (cliente_id, marca_coloracao, codigo_coloracao, data_coloracao, foto_coloracao_path, data_cadastro) VALUES (?, ?, ?, ?, ?, ?)`);
+                        stmt.run([newClienteId, coloracao.marca_coloracao || '', coloracao.codigo_coloracao || '', coloracao.data_coloracao || new Date().toISOString().split('T')[0], coloracao.foto_coloracao_path || null, coloracao.data_cadastro || new Date().toISOString()]);
+                        stmt.free();
+                    }
+                }
+            }
+
+            const data = db.export();
+            db.close();
+
+            return data;
+        } catch (error) {
+            throw new Error('Erro ao exportar para DB: ' + error.message);
+        }
+    }
+
+    async importData(jsonData) {
+        try {
+            const data = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
+
+            if (!data.clientes || !Array.isArray(data.clientes)) {
+                throw new Error('Formato de backup inválido: clientes não encontrados');
+            }
+
+            await this.clearAllData();
+
+            const transaction = this.db.transaction(['clientes', 'coloracoes'], 'readwrite');
+            const clientesStore = transaction.objectStore('clientes');
+            const coloracoesStore = transaction.objectStore('coloracoes');
+
+            const idMapping = {};
+
+            for (const cliente of data.clientes) {
+                const oldId = cliente.id;
+                delete cliente.id;
+
+                const addRequest = clientesStore.add(cliente);
+                addRequest.onsuccess = () => {
+                    idMapping[oldId] = addRequest.result;
+                };
+            }
+
+            await new Promise((resolve) => {
+                transaction.oncomplete = resolve;
+                transaction.onerror = () => {
+                    throw new Error('Erro ao importar clientes');
+                };
+            });
+
+            if (data.coloracoes && Array.isArray(data.coloracoes)) {
+                const colorTransaction = this.db.transaction(['coloracoes'], 'readwrite');
+                const colorStore = colorTransaction.objectStore('coloracoes');
+
+                for (const coloracao of data.coloracoes) {
+                    const newClienteId = idMapping[coloracao.cliente_id];
+                    if (newClienteId) {
+                        const newColoracao = { ...coloracao };
+                        delete newColoracao.id;
+                        newColoracao.cliente_id = newClienteId;
+                        colorStore.add(newColoracao);
+                    }
+                }
+
+                await new Promise((resolve, reject) => {
+                    colorTransaction.oncomplete = resolve;
+                    colorTransaction.onerror = () => reject(new Error('Erro ao importar colorações'));
+                });
+            }
+
+            return true;
+        } catch (error) {
+            throw new Error('Erro ao importar dados: ' + error.message);
+        }
+    }
+
+    async importDataFromDB(dbBuffer) {
+        try {
+            if (typeof initSqlJs === 'undefined') {
+                const loaded = await window.loadSqlJs();
+                if (!loaded) {
+                    throw new Error('Biblioteca sql.js não carregada. Verifique sua conexão com a internet.');
+                }
+            }
+
+            const SQL = await initSqlJs({
+                locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}`
+            });
+
+            let db;
+            if (dbBuffer instanceof ArrayBuffer) {
+                const uint8Array = new Uint8Array(dbBuffer);
+                db = new SQL.Database(uint8Array);
+            } else if (dbBuffer instanceof Uint8Array) {
+                db = new SQL.Database(dbBuffer);
+            } else {
+                throw new Error('Formato de arquivo DB inválido');
+            }
+
+            const tables = db.exec("SELECT name FROM sqlite_master WHERE type='table'");
+            const tableNames = tables.length > 0 ? tables[0].values.map(row => row[0]) : [];
+            
+            if (!tableNames.includes('clientes')) {
+                db.close();
+                throw new Error('Tabela "clientes" não encontrada no arquivo DB');
+            }
+
+            await this.clearAllData();
+
+            const clientesResult = db.exec('SELECT * FROM clientes ORDER BY id');
+            if (clientesResult.length === 0) {
+                db.close();
+                throw new Error('Nenhum cliente encontrado no arquivo DB');
+            }
+
+            const clientesData = clientesResult[0];
+            const columns = clientesData.columns;
+            const rows = clientesData.values;
+
+            const idMapping = {};
+
+            const clientesTransaction = this.db.transaction(['clientes'], 'readwrite');
+            const clientesStore = clientesTransaction.objectStore('clientes');
+
+            for (const row of rows) {
+                const cliente = {};
+                columns.forEach((col, index) => {
+                    cliente[col] = row[index];
+                });
+
+                const oldId = cliente.id;
+                delete cliente.id;
+
+                if (!cliente.foto_url && !cliente.foto_path) {
+                    cliente.foto_url = null;
+                    cliente.foto_path = null;
+                } else if (cliente.foto_path && !cliente.foto_url) {
+                    cliente.foto_url = null;
+                } else if (!cliente.foto_path && cliente.foto_url) {
+                    cliente.foto_path = null;
+                }
+
+                const addRequest = clientesStore.add(cliente);
+                addRequest.onsuccess = () => {
+                    idMapping[oldId] = addRequest.result;
+                };
+            }
+
+            await new Promise((resolve, reject) => {
+                clientesTransaction.oncomplete = resolve;
+                clientesTransaction.onerror = () => reject(new Error('Erro ao importar clientes'));
+            });
+
+            if (tableNames.includes('coloracoes')) {
+                const coloracoesResult = db.exec('SELECT * FROM coloracoes ORDER BY id');
+                
+                if (coloracoesResult.length > 0) {
+                    const coloracoesData = coloracoesResult[0];
+                    const colorColumns = coloracoesData.columns;
+                    const colorRows = coloracoesData.values;
+
+                    const colorTransaction = this.db.transaction(['coloracoes'], 'readwrite');
+                    const colorStore = colorTransaction.objectStore('coloracoes');
+
+                    for (const row of colorRows) {
+                        const coloracao = {};
+                        colorColumns.forEach((col, index) => {
+                            coloracao[col] = row[index];
+                        });
+
+                        const newClienteId = idMapping[coloracao.cliente_id];
+                        if (newClienteId) {
+                            delete coloracao.id;
+                            coloracao.cliente_id = newClienteId;
+
+                            if (!coloracao.foto_coloracao_url && !coloracao.foto_coloracao_path) {
+                                coloracao.foto_coloracao_url = null;
+                                coloracao.foto_coloracao_path = null;
+                            } else if (coloracao.foto_coloracao_path && !coloracao.foto_coloracao_url) {
+                                coloracao.foto_coloracao_url = null;
+                            } else if (!coloracao.foto_coloracao_path && coloracao.foto_coloracao_url) {
+                                coloracao.foto_coloracao_path = null;
+                            }
+
+                            colorStore.add(coloracao);
+                        }
+                    }
+
+                    await new Promise((resolve, reject) => {
+                        colorTransaction.oncomplete = resolve;
+                        colorTransaction.onerror = () => reject(new Error('Erro ao importar colorações'));
+                    });
+                }
+            }
+
+            db.close();
+            return true;
+        } catch (error) {
+            throw new Error('Erro ao importar dados do DB: ' + error.message);
+        }
+    }
+
+    async clearAllData() {
+        return new Promise((resolve, reject) => {
+            const transaction = this.db.transaction(['clientes', 'coloracoes'], 'readwrite');
+            const clientesStore = transaction.objectStore('clientes');
+            const coloracoesStore = transaction.objectStore('coloracoes');
+
+            clientesStore.clear();
+            coloracoesStore.clear();
+
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+        });
+    }
+
+    async getStats() {
+        const clientes = await this.getAllClientes();
+        let totalColoracoes = 0;
+
+        for (const cliente of clientes) {
+            const coloracoes = await this.getColoracoesByCliente(cliente.id);
+            totalColoracoes += coloracoes.length;
+        }
+
+        return {
+            totalClientes: clientes.length,
+            totalColoracoes: totalColoracoes
+        };
+    }
+}
+
+const database = new EspacoJDatabase();
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        initializeDatabase();
+    });
+} else {
+    initializeDatabase();
+}
+
+function initializeDatabase() {
+    database.init().then(async () => {
+        console.log('✅ Banco de dados inicializado com sucesso');
+        // Verificar se há dados embutidos no HTML para importar
+        await checkAndImportEmbeddedData();
+    }).catch(error => {
+        console.error('❌ Erro ao inicializar banco de dados:', error);
+        setTimeout(() => {
+            database.init().then(async () => {
+                console.log('✅ Banco de dados inicializado na segunda tentativa');
+                await checkAndImportEmbeddedData();
+            }).catch(err => {
+                console.error('❌ Erro persistente ao inicializar banco:', err);
+            });
+        }, 1000);
+    });
+}
+
+// Função para verificar e importar dados embutidos no HTML
+async function checkAndImportEmbeddedData() {
+    try {
+        const embeddedDataScript = document.getElementById('embedded-espacoj-data');
+        if (embeddedDataScript && embeddedDataScript.textContent) {
+            const data = JSON.parse(embeddedDataScript.textContent);
+            if (data.clientes && data.clientes.length > 0) {
+                // Verificar se já existem dados no banco
+                const existingClientes = await database.getAllClientes();
+                if (existingClientes.length === 0) {
+                    // Só importa se o banco estiver vazio
+                    console.log('📥 Importando dados embutidos no HTML...');
+                    await database.importData(JSON.stringify(data));
+                    console.log('✅ Dados embutidos importados com sucesso!');
+                    showToast('Dados importados do arquivo compartilhado!', 'success');
+                } else {
+                    console.log('ℹ️ Banco já contém dados. Dados embutidos não foram importados.');
+                }
+            }
+        }
+    } catch (error) {
+        console.error('Erro ao verificar dados embutidos:', error);
+    }
+}
+    </script>
+    
+    <!-- App JS (embutido) -->
+    <script>
+// Aplicação principal Espaço J
+let currentView = 'home';
+let currentClienteId = null;
+
+async function waitForDatabase() {
+    let attempts = 0;
+    const maxAttempts = 50;
+    
+    while (!database || !database.db) {
+        if (attempts >= maxAttempts) {
+            console.error('Timeout ao aguardar banco de dados');
+            showToast('Erro ao inicializar banco de dados. Recarregue a página.', 'error');
+            return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 100));
+        attempts++;
+    }
+    
+    if (!database.db) {
+        try {
+            await database.init();
+        } catch (error) {
+            console.error('Erro ao inicializar banco:', error);
+            showToast('Erro ao inicializar banco de dados: ' + error.message, 'error');
+        }
+    }
+}
+
+// Função para carregar logo
+function loadLogo() {
+    const logoImg = document.getElementById('logo-img');
+    if (!logoImg) return;
+    
+    // Tentar carregar a logo real primeiro
+    const logoPaths = [
+        './espaço j logo.jpg',
+        './espaço%20j%20logo.jpg',
+        'espaço j logo.jpg',
+        'espaço%20j%20logo.jpg'
+    ];
+    
+    let currentPathIndex = 0;
+    const tryNextLogo = () => {
+        if (currentPathIndex < logoPaths.length) {
+            const img = new Image();
+            img.onload = () => {
+                logoImg.src = logoPaths[currentPathIndex];
+            };
+            img.onerror = () => {
+                currentPathIndex++;
+                tryNextLogo();
+            };
+            img.src = logoPaths[currentPathIndex];
+        }
+    };
+    
+    tryNextLogo();
+}
+
+// Solicitar permissões de armazenamento ao iniciar o app (apenas no app nativo)
+async function requestStoragePermissions() {
+    try {
+        const isCapacitor = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
+        
+        if (!isCapacitor) {
+            // Não é app nativo, não precisa de permissões
+            return true;
+        }
+        
+        // Obter plugin Filesystem
+        const plugin = await getFilesystemPlugin();
+        if (!plugin || !plugin.Filesystem) {
+            console.warn('Filesystem plugin não disponível');
+            return false;
+        }
+        
+        const Filesystem = plugin.Filesystem;
+        
+        // Verificar permissões atuais
+        let perm = await Filesystem.checkPermissions();
+        console.log('Permissões atuais:', perm);
+        
+        if (perm.publicStorage !== 'granted') {
+            console.log('Solicitando permissões de armazenamento...');
+            perm = await Filesystem.requestPermissions();
+            console.log('Resultado da solicitação:', perm);
+            
+            if (perm.publicStorage !== 'granted') {
+                // Tentar solicitar via Android nativo (se disponível)
+                try {
+                    const Android = Capacitor.Plugins?.Android || window.Capacitor?.Plugins?.Android;
+                    if (Android && Android.requestPermissions) {
+                        const androidPerm = await Android.requestPermissions({
+                            permissions: ['android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.READ_EXTERNAL_STORAGE']
+                        });
+                        console.log('Permissões Android:', androidPerm);
+                        
+                        // Verificar novamente
+                        perm = await Filesystem.checkPermissions();
+                        if (perm.publicStorage !== 'granted') {
+                            console.warn('Permissões de armazenamento negadas');
+                            return false;
+                        }
+                    }
+                } catch (androidPermError) {
+                    console.warn('Erro ao solicitar permissões Android:', androidPermError);
+                    // Continuar mesmo se falhar, pois pode não ser necessário
+                }
+            }
+        }
+        
+        console.log('✅ Permissões de armazenamento concedidas');
+        return true;
+    } catch (error) {
+        console.error('Erro ao solicitar permissões:', error);
+        return false;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        // Tentar carregar logo
+        loadLogo();
+        
+        if (typeof database === 'undefined') {
+            console.error('database não está definido');
+            showToast('Erro: Arquivo database.js não carregado corretamente', 'error');
+            return;
+        }
+
+        // Solicitar permissões de armazenamento (apenas no app nativo)
+        await requestStoragePermissions();
+
+        await waitForDatabase();
+        
+        if (!database || !database.db) {
+            console.error('Banco de dados não inicializado');
+            showToast('Erro ao inicializar banco de dados', 'error');
+            return;
+        }
+        
+        loadHome();
+    } catch (error) {
+        console.error('Erro na inicialização:', error);
+        showToast('Erro ao inicializar aplicativo: ' + error.message, 'error');
+    }
+});
+
+function loadHome() {
+    currentView = 'home';
+    renderHome();
+}
+
+async function renderHome() {
+    try {
+        const clientes = await database.getAllClientes();
+        const stats = await database.getStats();
+
+        let html = `
+            <div class="row">
+                <div class="col-12">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h1 class="h2">
+                            <i class="fas fa-users text-primary me-2"></i>
+                            Clientes Cadastrados
+                        </h1>
+                        <button class="btn btn-primary" onclick="loadCadastro()">
+                            <i class="fas fa-plus me-1"></i>Novo Cliente
+                        </button>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="card bg-primary text-white mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">
+                                        <i class="fas fa-users me-2"></i>Total de Clientes
+                                    </h5>
+                                    <h2 class="mb-0">${stats.totalClientes}</h2>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-success text-white mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">
+                                        <i class="fas fa-palette me-2"></i>Total de Colorações
+                                    </h5>
+                                    <h2 class="mb-0">${stats.totalColoracoes}</h2>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-lg-6">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="input-group">
+                                        <input type="text" 
+                                               class="form-control" 
+                                               id="searchInput"
+                                               placeholder="Pesquisar por nome ou telefone..."
+                                               onkeyup="searchClientes()"
+                                               autocomplete="off">
+                                        <button class="btn btn-outline-primary" onclick="searchClientes()">
+                                            <i class="fas fa-search"></i>
+                                        </button>
+                                        <button class="btn btn-outline-secondary" onclick="clearSearch()" style="display: none;" id="clearSearchBtn">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="clientes-container" class="row">
+                        ${renderClientesCards(clientes)}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('main-content').innerHTML = html;
+        updateClearSearchButton();
+    } catch (error) {
+        console.error('Erro ao carregar home:', error);
+        showToast('Erro ao carregar clientes', 'error');
+    }
+}
+
+function renderClientesCards(clientes) {
+    if (clientes.length === 0) {
+        return `
+            <div class="col-12 text-center py-5">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <h3 class="text-muted">Nenhum cliente cadastrado</h3>
+                <p class="text-muted">Comece cadastrando seu primeiro cliente!</p>
+                <button class="btn btn-primary" onclick="loadCadastro()">
+                    <i class="fas fa-plus me-1"></i>Cadastrar Primeiro Cliente
+                </button>
+            </div>
+        `;
+    }
+
+    return clientes.map(cliente => `
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 shadow-sm client-card" onclick="viewCliente(${cliente.id})">
+                <div class="card-body">
+                    <div class="d-flex align-items-start mb-3">
+                        ${cliente.foto_url ? 
+                            `<img src="${cliente.foto_url}" alt="Foto de ${escapeHtml(cliente.nome)}" class="rounded-circle me-3" style="width: 60px; height: 60px; object-fit: cover;">` :
+                            cliente.foto_path ? 
+                            `<div class="bg-warning rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;" title="Foto disponível no sistema antigo">
+                                <i class="fas fa-image text-dark"></i>
+                            </div>` :
+                            `<div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                                <i class="fas fa-user text-muted"></i>
+                            </div>`
+                        }
+                        <div class="flex-grow-1">
+                            <h5 class="card-title mb-1">${escapeHtml(cliente.nome)}</h5>
+                            <p class="text-muted mb-0">
+                                <i class="fas fa-phone me-1"></i>${escapeHtml(cliente.telefone)}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <p class="text-muted mb-0 small">
+                            <i class="fas fa-calendar-plus me-1"></i>
+                            Cadastrado em: ${formatDate(cliente.data_cadastro)}
+                        </p>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="btn-group w-100" role="group" onclick="event.stopPropagation()">
+                        <button class="btn btn-outline-primary btn-sm" onclick="viewCliente(${cliente.id})">
+                            <i class="fas fa-eye me-1"></i>Ver
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="editCliente(${cliente.id})">
+                            <i class="fas fa-edit me-1"></i>Editar
+                        </button>
+                        <button class="btn btn-outline-danger btn-sm" onclick="deleteCliente(${cliente.id}, '${escapeHtml(cliente.nome)}')">
+                            <i class="fas fa-trash me-1"></i>Excluir
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function searchClientes() {
+    const query = document.getElementById('searchInput').value.trim();
+    try {
+        const clientes = await database.getAllClientes(query);
+        document.getElementById('clientes-container').innerHTML = renderClientesCards(clientes);
+        updateClearSearchButton();
+    } catch (error) {
+        console.error('Erro ao pesquisar:', error);
+    }
+}
+
+function clearSearch() {
+    document.getElementById('searchInput').value = '';
+    searchClientes();
+}
+
+function updateClearSearchButton() {
+    const input = document.getElementById('searchInput');
+    const btn = document.getElementById('clearSearchBtn');
+    if (input && btn) {
+        btn.style.display = input.value.trim() ? 'block' : 'none';
+    }
+}
+
+function loadCadastro(cliente = null) {
+    currentView = 'cadastro';
+    currentClienteId = cliente ? cliente.id : null;
+    renderCadastro(cliente);
+}
+
+function renderCadastro(cliente) {
+    const isEdit = cliente !== null;
+
+    let html = `
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card shadow">
+                    <div class="card-header ${isEdit ? 'bg-warning text-dark' : 'bg-primary text-white'}">
+                        <h3 class="card-title mb-0">
+                            <i class="fas fa-${isEdit ? 'edit' : 'user-plus'} me-2"></i>
+                            ${isEdit ? 'Editar Cliente' : 'Cadastrar Novo Cliente'}
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="clienteForm" onsubmit="saveCliente(event)">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="foto" class="form-label">Foto da Cliente</label>
+                                    <div class="text-center">
+                                        ${cliente && (cliente.foto_url || cliente.foto_path) ? 
+                                            cliente.foto_url ?
+                                            `<div class="mb-3">
+                                                <img src="${cliente.foto_url}" id="currentPhoto" class="photo-preview">
+                                                <p class="text-muted small mt-2">Foto atual</p>
+                                            </div>` :
+                                            `<div class="mb-3">
+                                                <div class="bg-warning rounded d-flex flex-column align-items-center justify-content-center p-3" style="width: 200px; height: 200px; margin: 0 auto;">
+                                                    <i class="fas fa-image fa-2x text-dark mb-2"></i>
+                                                    <small class="text-center text-dark">Foto do sistema antigo<br>Adicione uma nova foto</small>
+                                                </div>
+                                                <p class="text-muted small mt-2">Foto do sistema antigo</p>
+                                            </div>` : ''
+                                        }
+                                        <div id="previewContainer" class="mb-3" style="display: none;">
+                                            <img id="preview" class="photo-preview">
+                                            <p class="text-muted small mt-2">Nova foto</p>
+                                        </div>
+                                        <input type="file" class="form-control" id="foto" name="foto" 
+                                               accept="image/*" onchange="previewImage(this)">
+                                        <small class="form-text text-muted">Formatos: JPG, PNG, GIF (máx. 5MB)</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="nome" class="form-label">Nome Completo *</label>
+                                            <input type="text" class="form-control" id="nome" name="nome" 
+                                                   value="${cliente ? escapeHtml(cliente.nome) : ''}" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="telefone" class="form-label">Telefone *</label>
+                                            <input type="tel" class="form-control" id="telefone" name="telefone" 
+                                                   value="${cliente ? escapeHtml(cliente.telefone) : ''}" required
+                                                   placeholder="(11) 99999-9999" oninput="formatPhone(this)">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-secondary" onclick="loadHome()">
+                                    <i class="fas fa-arrow-left me-1"></i>Voltar
+                                </button>
+                                <button type="submit" class="btn btn-${isEdit ? 'warning' : 'primary'}">
+                                    <i class="fas fa-save me-1"></i>${isEdit ? 'Salvar Alterações' : 'Cadastrar Cliente'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.getElementById('main-content').innerHTML = html;
+}
+
+function previewImage(input) {
+    const previewContainer = document.getElementById('previewContainer');
+    const preview = document.getElementById('preview');
+    const currentPhoto = document.getElementById('currentPhoto');
+    
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('Foto muito grande! Máximo 5MB', 'error');
+            input.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            preview.src = e.target.result;
+            previewContainer.style.display = 'block';
+            if (currentPhoto) {
+                currentPhoto.style.display = 'none';
+            }
+        };
+        reader.readAsDataURL(file);
+    } else {
+        previewContainer.style.display = 'none';
+        if (currentPhoto) {
+            currentPhoto.style.display = 'block';
+        }
+    }
+}
+
+function formatPhone(input) {
+    let value = input.value.replace(/\D/g, '');
+    if (value.length >= 11) {
+        value = value.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
+    } else if (value.length >= 7) {
+        value = value.replace(/(\d{2})(\d{4})(\d{0,4})/, '($1) $2-$3');
+    } else if (value.length >= 3) {
+        value = value.replace(/(\d{2})(\d{0,5})/, '($1) $2');
+    }
+    input.value = value;
+}
+
+async function saveCliente(event) {
+    event.preventDefault();
+    
+    const nome = document.getElementById('nome').value.trim();
+    const telefone = document.getElementById('telefone').value.trim();
+    const fotoInput = document.getElementById('foto');
+    
+    if (!nome || !telefone) {
+        showToast('Preencha todos os campos obrigatórios', 'error');
+        return;
+    }
+
+    let fotoBase64 = null;
+    if (fotoInput.files && fotoInput.files[0]) {
+        try {
+            fotoBase64 = await fileToBase64(fotoInput.files[0]);
+        } catch (error) {
+            showToast('Erro ao processar foto', 'error');
+            return;
+        }
+    } else if (currentClienteId) {
+        try {
+            const cliente = await database.getCliente(currentClienteId);
+            if (cliente && cliente.foto_url) {
+                fotoBase64 = cliente.foto_url;
+            }
+        } catch (error) {
+            console.error('Erro ao buscar cliente:', error);
+        }
+    }
+
+    try {
+        if (currentClienteId) {
+            await database.updateCliente(currentClienteId, {
+                nome,
+                telefone,
+                foto_url: fotoBase64
+            });
+            showToast('Cliente atualizado com sucesso!', 'success');
+        } else {
+            await database.addCliente({
+                nome,
+                telefone,
+                foto_url: fotoBase64,
+                data_cadastro: new Date().toISOString()
+            });
+            showToast('Cliente cadastrado com sucesso!', 'success');
+        }
+        loadHome();
+    } catch (error) {
+        console.error('Erro ao salvar cliente:', error);
+        showToast('Erro ao salvar cliente. Tente novamente.', 'error');
+    }
+}
+
+function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+    });
+}
+
+async function viewCliente(id) {
+    try {
+        const cliente = await database.getCliente(id);
+        if (!cliente) {
+            showToast('Cliente não encontrado', 'error');
+            return;
+        }
+
+        const coloracoes = cliente.coloracoes || [];
+
+        let html = `
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="card shadow">
+                        <div class="card-header bg-primary text-white">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h3 class="card-title mb-0">
+                                    <i class="fas fa-user me-2"></i>${escapeHtml(cliente.nome)}
+                                </h3>
+                                <div>
+                                    <button class="btn btn-light btn-sm me-2" onclick="editCliente(${cliente.id})">
+                                        <i class="fas fa-edit me-1"></i>Editar
+                                    </button>
+                                    <button class="btn btn-outline-light btn-sm" onclick="loadHome()">
+                                        <i class="fas fa-arrow-left me-1"></i>Voltar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4 text-center mb-4">
+                                    ${cliente.foto_url ? 
+                                        `<img src="${cliente.foto_url}" alt="Foto de ${escapeHtml(cliente.nome)}" class="img-thumbnail" style="max-width: 250px; max-height: 250px; object-fit: cover;">` :
+                                        cliente.foto_path ?
+                                        `<div class="bg-warning rounded d-flex flex-column align-items-center justify-content-center p-3" style="width: 250px; height: 250px; margin: 0 auto;">
+                                            <i class="fas fa-image fa-3x text-dark mb-2"></i>
+                                            <small class="text-center text-dark">Foto disponível no sistema antigo<br>Adicione uma nova foto se necessário</small>
+                                        </div>` :
+                                        `<div class="bg-light rounded d-flex align-items-center justify-content-center" style="width: 250px; height: 250px; margin: 0 auto;">
+                                            <i class="fas fa-user fa-4x text-muted"></i>
+                                        </div>`
+                                    }
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="row">
+                                        <div class="col-sm-6 mb-3">
+                                            <h6 class="text-muted mb-1">Nome Completo</h6>
+                                            <p class="h5">${escapeHtml(cliente.nome)}</p>
+                                        </div>
+                                        <div class="col-sm-6 mb-3">
+                                            <h6 class="text-muted mb-1">Telefone</h6>
+                                            <p class="h5">
+                                                <i class="fas fa-phone text-primary me-1"></i>${escapeHtml(cliente.telefone)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row">
+                                        <div class="col-sm-6 mb-3">
+                                            <h6 class="text-muted mb-1">Data de Cadastro</h6>
+                                            <p class="h6">
+                                                <i class="fas fa-calendar-plus text-primary me-1"></i>${formatDate(cliente.data_cadastro)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <hr>
+                            <h5 class="mb-3">
+                                <i class="fas fa-palette me-2"></i>Histórico de Colorações ${coloracoes.length > 0 ? `(${coloracoes.length})` : ''}
+                            </h5>
+                            ${coloracoes.length > 0 ? `
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>Data</th>
+                                                <th>Marca</th>
+                                                <th>Código</th>
+                                                <th>Foto</th>
+                                                <th>Ações</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${coloracoes.map(coloracao => `
+                                                <tr>
+                                                    <td>${formatDate(coloracao.data_coloracao)}</td>
+                                                    <td>${escapeHtml(coloracao.marca_coloracao || '')}</td>
+                                                    <td>${escapeHtml(coloracao.codigo_coloracao || '')}</td>
+                                                    <td>
+                                                        ${coloracao.foto_coloracao_url ? 
+                                                            `<img src="${coloracao.foto_coloracao_url}" class="img-thumbnail" style="max-width: 50px; max-height: 50px; cursor: pointer;" onclick="viewColoracaoFoto(${coloracao.id})" title="Clique para ampliar">` : 
+                                                            '<span class="text-muted"><i class="fas fa-image"></i> Sem foto</span>'
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        <div class="btn-group" role="group">
+                                                            <button class="btn btn-sm btn-outline-primary" onclick="editColoracao(${coloracao.id}, ${cliente.id})" title="Editar coloração">
+                                                                <i class="fas fa-edit"></i>
+                                                            </button>
+                                                            <button class="btn btn-sm btn-outline-danger" onclick="deleteColoracao(${coloracao.id}, ${cliente.id})" title="Excluir coloração">
+                                                                <i class="fas fa-trash"></i>
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ` : `
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>Nenhuma coloração cadastrada ainda. Use o formulário abaixo para adicionar a primeira coloração.
+                                </div>
+                            `}
+                            
+                            <hr>
+                            <div class="card mt-4">
+                                <div class="card-header" style="background: linear-gradient(135deg, #2d5a27, #4a7c59); color: white;">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fas fa-plus me-2"></i>Adicionar Nova Coloração
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <form id="coloracaoForm" onsubmit="addColoracao(event, ${cliente.id})">
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label for="marca_coloracao" class="form-label">Marca *</label>
+                                                <input type="text" class="form-control" id="marca_coloracao" name="marca_coloracao" required placeholder="Ex: Wella, L'Oreal">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label for="codigo_coloracao" class="form-label">Código</label>
+                                                <input type="text" class="form-control" id="codigo_coloracao" name="codigo_coloracao" placeholder="Ex: 7/43, 6.66">
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label for="data_coloracao" class="form-label">Data da Coloração *</label>
+                                                <input type="date" class="form-control" id="data_coloracao" name="data_coloracao" required>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-12 mb-3">
+                                                <label for="foto_coloracao" class="form-label">Foto da Coloração (opcional)</label>
+                                                <input type="file" class="form-control" id="foto_coloracao" name="foto_coloracao" accept="image/*" onchange="previewColoracaoImage(this)">
+                                                <div id="previewColoracaoContainer" class="mt-2" style="display: none;">
+                                                    <img id="previewColoracao" class="img-thumbnail" style="max-width: 150px; max-height: 150px;">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <button type="submit" class="btn btn-success">
+                                                <i class="fas fa-plus me-1"></i>Adicionar Coloração
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('main-content').innerHTML = html;
+        const dataInput = document.getElementById('data_coloracao');
+        if (dataInput && !dataInput.value) {
+            dataInput.value = new Date().toISOString().split('T')[0];
+        }
+    } catch (error) {
+        console.error('Erro ao visualizar cliente:', error);
+        showToast('Erro ao carregar cliente', 'error');
+    }
+}
+
+async function editCliente(id) {
+    try {
+        const cliente = await database.getCliente(id);
+        if (cliente) {
+            loadCadastro(cliente);
+        } else {
+            showToast('Cliente não encontrado', 'error');
+        }
+    } catch (error) {
+        console.error('Erro ao editar cliente:', error);
+        showToast('Erro ao carregar cliente', 'error');
+    }
+}
+
+async function deleteCliente(id, nome) {
+    if (confirm(`Tem certeza que deseja excluir o cliente "${nome}"?\n\nEsta ação não pode ser desfeita!`)) {
+        try {
+            await database.deleteCliente(id);
+            showToast('Cliente excluído com sucesso!', 'success');
+            loadHome();
+        } catch (error) {
+            console.error('Erro ao excluir cliente:', error);
+            showToast('Erro ao excluir cliente. Tente novamente.', 'error');
+        }
+    }
+}
+
+async function addColoracao(event, clienteId) {
+    event.preventDefault();
+    
+    const marca = document.getElementById('marca_coloracao').value.trim();
+    const codigo = document.getElementById('codigo_coloracao').value.trim();
+    const data = document.getElementById('data_coloracao').value;
+    const fotoInput = document.getElementById('foto_coloracao');
+    
+    if (!marca || !data) {
+        showToast('Preencha os campos obrigatórios (Marca e Data)', 'error');
+        return;
+    }
+
+    let fotoBase64 = null;
+    if (fotoInput.files && fotoInput.files[0]) {
+        try {
+            const file = fotoInput.files[0];
+            
+            if (file.size > 5 * 1024 * 1024) {
+                showToast('Foto muito grande! Máximo 5MB', 'error');
+                return;
+            }
+
+            fotoBase64 = await fileToBase64(file);
+        } catch (error) {
+            showToast('Erro ao processar foto', 'error');
+            return;
+        }
+    }
+
+    try {
+        await database.addColoracao({
+            cliente_id: clienteId,
+            marca_coloracao: marca,
+            codigo_coloracao: codigo,
+            data_coloracao: data,
+            foto_coloracao_url: fotoBase64
+        });
+        
+        showToast('Coloração adicionada com sucesso!', 'success');
+        
+        document.getElementById('coloracaoForm').reset();
+        document.getElementById('previewColoracaoContainer').style.display = 'none';
+        document.getElementById('data_coloracao').value = new Date().toISOString().split('T')[0];
+        
+        viewCliente(clienteId);
+    } catch (error) {
+        console.error('Erro ao adicionar coloração:', error);
+        showToast('Erro ao adicionar coloração. Tente novamente.', 'error');
+    }
+}
+
+async function editColoracao(coloracaoId, clienteId) {
+    try {
+        const coloracao = await database.getColoracao(coloracaoId);
+        if (!coloracao) {
+            showToast('Coloração não encontrada', 'error');
+            return;
+        }
+
+        const modalHtml = `
+            <div class="modal fade" id="editColoracaoModal" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-warning text-dark">
+                            <h5 class="modal-title">
+                                <i class="fas fa-edit me-2"></i>Editar Coloração
+                            </h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="editColoracaoForm" onsubmit="saveColoracaoEdit(event, ${coloracaoId}, ${clienteId})">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="edit_marca_coloracao" class="form-label">Marca *</label>
+                                        <input type="text" class="form-control" id="edit_marca_coloracao" 
+                                               value="${escapeHtml(coloracao.marca_coloracao || '')}" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="edit_codigo_coloracao" class="form-label">Código</label>
+                                        <input type="text" class="form-control" id="edit_codigo_coloracao" 
+                                               value="${escapeHtml(coloracao.codigo_coloracao || '')}">
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="edit_data_coloracao" class="form-label">Data da Coloração *</label>
+                                        <input type="date" class="form-control" id="edit_data_coloracao" 
+                                               value="${coloracao.data_coloracao ? coloracao.data_coloracao.split('T')[0] : ''}" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="edit_foto_coloracao" class="form-label">Foto da Coloração</label>
+                                        <input type="file" class="form-control" id="edit_foto_coloracao" 
+                                               accept="image/*" onchange="previewEditColoracaoImage(this)">
+                                        ${coloracao.foto_coloracao_url ? 
+                                            `<div class="mt-2">
+                                                <img src="${coloracao.foto_coloracao_url}" class="img-thumbnail" style="max-width: 100px; max-height: 100px;" id="edit_current_coloracao_photo">
+                                                <p class="text-muted small mb-0">Foto atual</p>
+                                            </div>` : ''
+                                        }
+                                        <div id="edit_previewColoracaoContainer" class="mt-2" style="display: none;">
+                                            <img id="edit_previewColoracao" class="img-thumbnail" style="max-width: 100px; max-height: 100px;">
+                                            <p class="text-muted small mb-0">Nova foto</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-warning">
+                                        <i class="fas fa-save me-1"></i>Salvar Alterações
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const existingModal = document.getElementById('editColoracaoModal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        const modal = new bootstrap.Modal(document.getElementById('editColoracaoModal'));
+        modal.show();
+
+        document.getElementById('editColoracaoModal').addEventListener('hidden.bs.modal', function() {
+            this.remove();
+        });
+    } catch (error) {
+        console.error('Erro ao carregar coloração para edição:', error);
+        showToast('Erro ao carregar coloração', 'error');
+    }
+}
+
+function previewEditColoracaoImage(input) {
+    const previewContainer = document.getElementById('edit_previewColoracaoContainer');
+    const preview = document.getElementById('edit_previewColoracao');
+    const currentPhoto = document.getElementById('edit_current_coloracao_photo');
+    
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('Foto muito grande! Máximo 5MB', 'error');
+            input.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            preview.src = e.target.result;
+            previewContainer.style.display = 'block';
+            if (currentPhoto) {
+                currentPhoto.style.display = 'none';
+            }
+        };
+        reader.readAsDataURL(file);
+    } else {
+        previewContainer.style.display = 'none';
+        if (currentPhoto) {
+            currentPhoto.style.display = 'block';
+        }
+    }
+}
+
+async function saveColoracaoEdit(event, coloracaoId, clienteId) {
+    event.preventDefault();
+    
+    const marca = document.getElementById('edit_marca_coloracao').value.trim();
+    const codigo = document.getElementById('edit_codigo_coloracao').value.trim();
+    const data = document.getElementById('edit_data_coloracao').value;
+    const fotoInput = document.getElementById('edit_foto_coloracao');
+    
+    if (!marca || !data) {
+        showToast('Preencha os campos obrigatórios (Marca e Data)', 'error');
+        return;
+    }
+
+    try {
+        const coloracaoAtual = await database.getColoracao(coloracaoId);
+        
+        let fotoBase64 = coloracaoAtual.foto_coloracao_url || null;
+        if (fotoInput.files && fotoInput.files[0]) {
+            try {
+                const file = fotoInput.files[0];
+                
+                if (file.size > 5 * 1024 * 1024) {
+                    showToast('Foto muito grande! Máximo 5MB', 'error');
+                    return;
+                }
+
+                fotoBase64 = await fileToBase64(file);
+            } catch (error) {
+                showToast('Erro ao processar foto', 'error');
+                return;
+            }
+        }
+
+        await database.updateColoracao(coloracaoId, {
+            marca_coloracao: marca,
+            codigo_coloracao: codigo,
+            data_coloracao: data,
+            foto_coloracao_url: fotoBase64
+        });
+        
+        showToast('Coloração atualizada com sucesso!', 'success');
+        
+        const modal = bootstrap.Modal.getInstance(document.getElementById('editColoracaoModal'));
+        if (modal) {
+            modal.hide();
+        }
+        
+        viewCliente(clienteId);
+    } catch (error) {
+        console.error('Erro ao atualizar coloração:', error);
+        showToast('Erro ao atualizar coloração. Tente novamente.', 'error');
+    }
+}
+
+async function deleteColoracao(coloracaoId, clienteId) {
+    if (confirm('Tem certeza que deseja excluir esta coloração?')) {
+        try {
+            await database.deleteColoracao(coloracaoId);
+            showToast('Coloração excluída com sucesso!', 'success');
+            viewCliente(clienteId);
+        } catch (error) {
+            console.error('Erro ao excluir coloração:', error);
+            showToast('Erro ao excluir coloração. Tente novamente.', 'error');
+        }
+    }
+}
+
+function previewColoracaoImage(input) {
+    const previewContainer = document.getElementById('previewColoracaoContainer');
+    const preview = document.getElementById('previewColoracao');
+    
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('Foto muito grande! Máximo 5MB', 'error');
+            input.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            preview.src = e.target.result;
+            previewContainer.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    } else {
+        previewContainer.style.display = 'none';
+    }
+}
+
+async function viewColoracaoFoto(coloracaoId) {
+    try {
+        const transaction = database.db.transaction(['coloracoes'], 'readonly');
+        const store = transaction.objectStore('coloracoes');
+        const request = store.get(coloracaoId);
+        
+        request.onsuccess = () => {
+            const coloracao = request.result;
+            if (!coloracao || !coloracao.foto_coloracao_url) {
+                showToast('Foto não encontrada', 'error');
+                return;
+            }
+            
+            const fotoUrl = coloracao.foto_coloracao_url;
+            
+            const modalHtml = `
+                <div class="modal fade" id="fotoModal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Foto da Coloração</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body text-center">
+                                <img src="${fotoUrl}" class="img-fluid rounded" style="max-height: 70vh;" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Ctext x=\'50%25\' y=\'50%25\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EErro ao carregar imagem%3C/text%3E%3C/svg%3E'">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            const existingModal = document.getElementById('fotoModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            const modal = new bootstrap.Modal(document.getElementById('fotoModal'));
+            modal.show();
+            
+            document.getElementById('fotoModal').addEventListener('hidden.bs.modal', function() {
+                this.remove();
+            });
+        };
+        
+        request.onerror = () => {
+            showToast('Erro ao carregar foto', 'error');
+        };
+    } catch (error) {
+        console.error('Erro ao visualizar foto:', error);
+        showToast('Erro ao carregar foto', 'error');
+    }
+}
+
+async function showBackupMenu() {
+    try {
+        const stats = await database.getStats();
+
+        let html = `
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="card shadow">
+                        <div class="card-header bg-info text-white">
+                            <h3 class="card-title mb-0">
+                                <i class="fas fa-download me-2"></i>Backup e Restore
+                            </h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="backup-section">
+                                <h5 class="mb-3">
+                                    <i class="fas fa-info-circle me-2"></i>Informações
+                                </h5>
+                                <p>Total de clientes: <strong>${stats.totalClientes}</strong></p>
+                                <p>Total de colorações: <strong>${stats.totalColoracoes}</strong></p>
+                            </div>
+
+                            <div class="backup-section">
+                                <h5 class="mb-3">
+                                    <i class="fas fa-download me-2"></i>Fazer Backup
+                                </h5>
+                                <p class="text-muted">Exporte todos os dados em diferentes formatos:</p>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button class="btn btn-primary btn-backup" onclick="exportBackup('json')">
+                                        <i class="fas fa-file-code me-2"></i>Exportar como JSON
+                                    </button>
+                                    <button class="btn btn-success btn-backup" onclick="exportBackup('db')">
+                                        <i class="fas fa-database me-2"></i>Exportar como DB (SQLite)
+                                    </button>
+                                    <button class="btn btn-warning btn-backup" onclick="exportStandaloneWithData()">
+                                        <i class="fas fa-share-alt me-2"></i>Gerar HTML com Dados (Compartilhar)
+                                    </button>
+                                </div>
+                                <small class="text-muted d-block mt-2">
+                                    <strong>JSON:</strong> Formato legível, fácil de editar. Salvo em <strong>Downloads/espacoJ-backups</strong><br>
+                                    <strong>DB:</strong> Formato SQLite, compatível com sistemas antigos<br>
+                                    <strong>HTML com Dados:</strong> Gera um novo arquivo HTML standalone com todos os dados embutidos - perfeito para compartilhar!
+                                </small>
+                                ${typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? 
+                                    `<div class="alert alert-info mt-2">
+                                        <small>
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            <strong>Localização:</strong> Os backups JSON são salvos automaticamente em <strong>Downloads/espacoJ-backups</strong>, 
+                                            onde você pode encontrá-los no gerenciador de arquivos do Android.
+                                        </small>
+                                    </div>
+                                    <div class="mt-2">
+                                        <button class="btn btn-outline-secondary btn-backup" onclick="openBackupsFolder()">
+                                            <i class="fas fa-folder-open me-2"></i>Abrir pasta de backups
+                                        </button>
+                                    </div>` : ''
+                                }
+                            </div>
+
+                            <div class="backup-section">
+                                <h5 class="mb-3">
+                                    <i class="fas fa-upload me-2"></i>Restaurar Backup
+                                </h5>
+                                <p class="text-muted">Importe um arquivo de backup anterior. <strong class="text-danger">Atenção: Isso substituirá todos os dados atuais!</strong></p>
+                                <p class="text-muted">Formatos suportados: <strong>JSON</strong> e <strong>DB (SQLite)</strong></p>
+                                ${typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? 
+                                    `<p class="text-muted"><small>💡 <strong>Restaurar Backup Interno:</strong> Restaura backups salvos em Downloads/espacoJ-backups</small></p>` : ''
+                                }
+                                <div class="alert alert-info mt-2">
+                                    <small>
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        <strong>Importar DB:</strong> Se o arquivo DB contiver referências a fotos (foto_path), 
+                                        as fotos precisarão ser carregadas manualmente, pois o navegador não tem acesso ao sistema de arquivos.
+                                    </small>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    ${typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform() ? 
+                                        `<button class="btn btn-info btn-backup" onclick="restoreBackupFromInternalStorage()">
+                                            <i class="fas fa-database me-2"></i>Restaurar Backup Interno
+                                        </button>` : ''
+                                    }
+                                    <button class="btn btn-warning btn-backup" onclick="importBackup()">
+                                        <i class="fas fa-upload me-2"></i>Importar Backup (Arquivo)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between mt-4">
+                                <button class="btn btn-secondary" onclick="loadHome()">
+                                    <i class="fas fa-arrow-left me-1"></i>Voltar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('main-content').innerHTML = html;
+    } catch (error) {
+        console.error('Erro ao carregar menu de backup:', error);
+        showToast('Erro ao carregar menu de backup', 'error');
+    }
+}
+
+async function exportBackup(format = 'json') {
+    try {
+        showToast(`Exportando dados como ${format.toUpperCase()}...`, 'info');
+        
+        let data, filename, mimeType;
+        
+        if (format === 'db') {
+            const dbData = await database.exportDataToDB();
+            data = dbData;
+            filename = `espaco-j-backup-${new Date().toISOString().split('T')[0]}.db`;
+            mimeType = 'application/x-sqlite3';
+        } else {
+            const jsonData = await database.exportData();
+            data = jsonData;
+            filename = `espaco-j-backup-${new Date().toISOString().split('T')[0]}.json`;
+            mimeType = 'application/json';
+        }
+        
+        const isAndroid = /Android/i.test(navigator.userAgent);
+        const isCapacitor = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
+        
+        // Prioridade 1: Salvar no armazenamento interno do app (apenas JSON, apenas Capacitor)
+        if (isAndroid && isCapacitor && format === 'json') {
+            try {
+                await saveBackupToInternalStorage(data);
+                return;
+            } catch (error) {
+                console.error('❌ Erro ao salvar no armazenamento interno:', error);
+                showToast(`❌ Falha ao salvar backup interno: ${error.message}`, 'error');
+                // Continuar para método padrão
+            }
+        }
+        
+        // Prioridade 2: File System Access API (Chrome moderno) - apenas se não for Capacitor
+        if (!isCapacitor && 'showSaveFilePicker' in window) {
+            try {
+                const blob = typeof data === 'string' 
+                    ? new Blob([data], { type: mimeType })
+                    : new Blob([data], { type: mimeType });
+                
+                const fileHandle = await window.showSaveFilePicker({
+                    suggestedName: filename,
+                    types: [{
+                        description: format === 'json' ? 'Arquivo JSON' : 'Arquivo SQLite',
+                        accept: {
+                            [mimeType]: [format === 'json' ? '.json' : '.db']
+                        }
+                    }]
+                });
+                
+                const writable = await fileHandle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+                
+                showToast(`✅ Backup ${format.toUpperCase()} salvo: ${fileHandle.name}`, 'success');
+                return;
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    showToast('Exportação cancelada', 'info');
+                    return;
+                }
+                console.log('File System Access API não disponível:', error);
+            }
+        }
+        
+        // Prioridade 3: Método padrão de download (fallback)
+        try {
+            const blob = typeof data === 'string' 
+                ? new Blob([data], { type: mimeType })
+                : new Blob([data], { type: mimeType });
+            
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = filename;
+            
+            // Adicionar ao DOM temporariamente
+            document.body.appendChild(a);
+            
+            // Trigger do download
+            a.click();
+            
+            // Limpar após um delay
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 100);
+            
+            showToast(`Backup ${format.toUpperCase()} baixado: ${filename}`, 'success');
+        } catch (error) {
+            // Método alternativo se o anterior falhar
+            try {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const dataUrl = e.target.result;
+                    const link = document.createElement('a');
+                    link.href = dataUrl;
+                    link.download = filename;
+                    link.style.display = 'none';
+                    document.body.appendChild(link);
+                    link.click();
+                    setTimeout(() => {
+                        document.body.removeChild(link);
+                    }, 100);
+                };
+                const blob = typeof data === 'string' 
+                    ? new Blob([data], { type: mimeType })
+                    : new Blob([data], { type: mimeType });
+                reader.readAsDataURL(blob);
+                showToast(`Backup ${format.toUpperCase()} baixado: ${filename}`, 'success');
+            } catch (err) {
+                throw new Error('Não foi possível fazer o download do arquivo');
+            }
+        }
+        
+    } catch (error) {
+        console.error('Erro ao exportar backup:', error);
+        showToast('Erro ao exportar backup: ' + error.message, 'error');
+    }
+}
+
+// ========== BACKUP INTERNO DO APP ==========
+
+// Função helper para obter o plugin Filesystem
+async function getFilesystemPlugin() {
+    console.log('🔍 Tentando acessar plugin Filesystem...');
+    console.log('Capacitor disponível:', typeof Capacitor !== 'undefined');
+    
+    if (typeof Capacitor !== 'undefined') {
+        console.log('Capacitor.Plugins:', Capacitor.Plugins);
+        console.log('Capacitor.Plugins.Filesystem:', Capacitor.Plugins?.Filesystem);
+        
+        // Forma 1: Capacitor.Plugins.Filesystem (mais comum no Capacitor 5)
+        if (Capacitor.Plugins && Capacitor.Plugins.Filesystem) {
+            console.log('✅ Plugin encontrado via Capacitor.Plugins.Filesystem');
+            return {
+                Filesystem: Capacitor.Plugins.Filesystem,
+                Directory: Capacitor.Plugins.Filesystem.Directory,
+                Encoding: Capacitor.Plugins.Filesystem.Encoding
+            };
+        }
+        
+        // Forma 2: window.Capacitor.Plugins.Filesystem
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+            console.log('✅ Plugin encontrado via window.Capacitor.Plugins.Filesystem');
+            return {
+                Filesystem: window.Capacitor.Plugins.Filesystem,
+                Directory: window.Capacitor.Plugins.Filesystem.Directory,
+                Encoding: window.Capacitor.Plugins.Filesystem.Encoding
+            };
+        }
+        
+        // Forma 3: Tentar import dinâmico (Capacitor 5 pode precisar disso)
+        try {
+            const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+            console.log('✅ Plugin encontrado via import dinâmico');
+            return { Filesystem, Directory, Encoding };
+        } catch (importError) {
+            console.log('Import dinâmico falhou (normal em alguns ambientes):', importError.message);
+        }
+        
+        // Forma 4: Verificar se está no objeto global
+        if (window.Filesystem) {
+            console.log('✅ Plugin encontrado via window.Filesystem');
+            return {
+                Filesystem: window.Filesystem,
+                Directory: window.Directory,
+                Encoding: window.Encoding
+            };
+        }
+    }
+    
+    console.error('❌ Plugin Filesystem não encontrado em nenhuma forma');
+    console.log('Verifique se o plugin @capacitor/filesystem está instalado e registrado corretamente');
+    
+    return null;
+}
+
+// Função para aguardar o plugin Filesystem estar disponível
+async function waitForFilesystemPlugin(maxAttempts = 10, delay = 500) {
+    for (let i = 0; i < maxAttempts; i++) {
+        const plugin = await getFilesystemPlugin();
+        if (plugin && plugin.Filesystem) {
+            console.log(`✅ Plugin Filesystem encontrado após ${i + 1} tentativa(s)`);
+            return plugin;
+        }
+        console.log(`⏳ Aguardando plugin Filesystem... (tentativa ${i + 1}/${maxAttempts})`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+    }
+    return null;
+}
+
+// Salvar backup JSON (aguardando Capacitor pronto e com fallbacks de diretório)
+async function saveBackupToInternalStorage(jsonData) {
+    console.log('⏳ Iniciando exportação de backup JSON (Android/Capacitor)...');
+    try {
+        // 1) Garantir plataforma nativa e bridge pronto
+        if (typeof Capacitor === 'undefined' || !Capacitor.isNativePlatform || !Capacitor.isNativePlatform()) {
+            throw new Error('Esta funcionalidade está disponível apenas no app nativo Android');
+        }
+        const waitNativeReady = new Promise(resolve => {
+            const handler = () => {
+                console.log('✅ Evento de bridge nativo recebido');
+                resolve(true);
+            };
+            window.addEventListener('capacitorNativeReady', handler, { once: true });
+            window.addEventListener('CapacitorNativeReady', handler, { once: true });
+            if (Capacitor.Plugins) {
+                resolve(true);
+            }
+            setTimeout(() => resolve(true), 1500);
+        });
+        await waitNativeReady;
+        console.log('✅ Bridge nativo pronto (ou timeout atingido)');
+
+        // 2) Obter Filesystem com fallback (Plugins → import dinâmico)
+        let Filesystem, Directory, Encoding;
+        if (Capacitor.Plugins && Capacitor.Plugins.Filesystem) {
+            Filesystem = Capacitor.Plugins.Filesystem;
+            Directory = Capacitor.Plugins.Filesystem.Directory;
+            Encoding = Capacitor.Plugins.Filesystem.Encoding;
+            console.log('✅ Filesystem via Capacitor.Plugins');
+        } else {
+            try {
+                const mod = await import('@capacitor/filesystem');
+                Filesystem = mod.Filesystem;
+                Directory = mod.Directory;
+                Encoding = mod.Encoding;
+                console.log('✅ Filesystem via import dinâmico');
+            } catch (e) {
+                console.error('❌ Import dinâmico do Filesystem falhou:', e);
+            }
+        }
+        if (!Filesystem || !Directory || !Encoding) {
+            throw new Error('Plugin Filesystem não disponível');
+        }
+
+        // 3) Verificar/solicitar permissões
+        console.log('⏳ Verificando permissões de armazenamento...');
+        let perm = await Filesystem.checkPermissions();
+        if (perm.publicStorage !== 'granted') {
+            perm = await Filesystem.requestPermissions();
+        }
+        if (perm.publicStorage !== 'granted') {
+            throw new Error('Permissão de armazenamento necessária para salvar backup');
+        }
+        console.log('✅ Permissões ok');
+
+        // 4) Preparar nome/pasta
+        const today = new Date();
+        const dateStr = today.toISOString().split('T')[0];
+        const filename = `EspacoJ_${dateStr}.json`;
+        const backupFolder = 'espacoJ-backups';
+
+        // 5) Helper para salvar em diretório alvo
+        async function trySaveInDirectory(targetDirectory, label) {
+            try {
+                await Filesystem.mkdir({
+                    path: backupFolder,
+                    directory: targetDirectory,
+                    recursive: true
+                }).catch(() => {});
+                await Filesystem.writeFile({
+                    path: `${backupFolder}/${filename}`,
+                    data: jsonData,
+                    directory: targetDirectory,
+                    encoding: Encoding.UTF8,
+                    recursive: true
+                });
+                console.log(`✅ Backup salvo em ${label}/${backupFolder}/${filename}`);
+                showToast(`✅ Backup salvo: ${label}/${backupFolder}/${filename}`, 'success');
+                return true;
+            } catch (err) {
+                console.warn(`⚠️ Falha ao salvar em ${label}:`, err?.message || err);
+                return false;
+            }
+        }
+
+        // 6) Ordem de tentativas: Documents → ExternalStorage → Downloads
+        if (await trySaveInDirectory(Directory.Documents, 'Documents')) return;
+        if (await trySaveInDirectory(Directory.ExternalStorage, 'ExternalStorage')) return;
+        if (await trySaveInDirectory(Directory.Downloads, 'Downloads')) return;
+
+        console.warn('⚠️ Falha ao salvar em todos os diretórios. Tentando fallback de compartilhamento...');
+        // Fallback: compartilhar o JSON
+        try {
+            const shareMod = (Capacitor.Plugins && Capacitor.Plugins.Share) ? { Share: Capacitor.Plugins.Share } : await import('@capacitor/share');
+            const today = new Date();
+            const dateStr = today.toISOString().split('T')[0];
+            const filename = `EspacoJ_${dateStr}.json`;
+            await shareMod.Share.share({
+                title: 'Backup EspaçoJ',
+                text: jsonData,
+                dialogTitle: 'Compartilhar backup JSON',
+            });
+            showToast(`✅ Backup compartilhado (fallback). Salve como: ${filename}`, 'success');
+            return;
+        } catch (shareErr) {
+            console.error('❌ Fallback de compartilhamento falhou:', shareErr);
+            throw new Error('Falha ao salvar em Documents/ExternalStorage/Downloads e ao compartilhar');
+        }
+    } catch (error) {
+        console.error('❌ Erro ao salvar backup:', error);
+        showToast(`❌ Erro ao salvar backup: ${error.message}`, 'error');
+        throw error;
+    }
+}
+
+// Restaurar backup da pasta Downloads/espacoJ-backups
+async function restoreBackupFromInternalStorage() {
+    try {
+        const isCapacitor = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
+        
+        if (!isCapacitor) {
+            showToast('Esta funcionalidade está disponível apenas no app nativo Android', 'info');
+            return;
+        }
+        
+        // Obter plugin Filesystem
+        const plugin = await getFilesystemPlugin();
+        if (!plugin || !plugin.Filesystem || !plugin.Directory || !plugin.Encoding) {
+            showToast('❌ Plugin Filesystem não disponível. Execute: npx cap sync', 'error');
+            return;
+        }
+        
+        const { Filesystem, Directory, Encoding } = plugin;
+        
+        // Verificar permissões
+        let perm = await Filesystem.checkPermissions();
+        if (perm.publicStorage !== 'granted') {
+            perm = await Filesystem.requestPermissions();
+            if (perm.publicStorage !== 'granted') {
+                showToast('❌ Permissão de armazenamento necessária para restaurar backup', 'error');
+                return;
+            }
+        }
+        
+        const backupFolder = 'espacoJ-backups';
+        let files = [];
+        let directoryUsed = Directory.ExternalStorage;
+        
+        // Listar arquivos de backup na pasta espacoJ-backups
+        try {
+            const result = await Filesystem.readdir({
+                path: backupFolder,
+                directory: Directory.ExternalStorage
+            });
+            
+            // Filtrar apenas arquivos EspacoJ_*.json
+            files = result.files.filter(f => 
+                f.name.startsWith('EspacoJ_') && f.name.endsWith('.json')
+            ).sort((a, b) => b.name.localeCompare(a.name)); // Mais recente primeiro
+            directoryUsed = Directory.ExternalStorage;
+        } catch (e) {
+            // Tentar em Downloads se ExternalStorage falhar
+            try {
+                const result = await Filesystem.readdir({
+                    path: backupFolder,
+                    directory: Directory.Downloads
+                });
+                
+                files = result.files.filter(f => 
+                    f.name.startsWith('EspacoJ_') && f.name.endsWith('.json')
+                ).sort((a, b) => b.name.localeCompare(a.name));
+                directoryUsed = Directory.Downloads;
+            } catch (e2) {
+                showToast('❌ Erro ao listar backups: ' + e2.message, 'error');
+                return;
+            }
+        }
+        
+        if (files.length === 0) {
+            showToast('❌ Nenhum backup encontrado em Downloads/espacoJ-backups', 'error');
+            return;
+        }
+        
+        // Mostrar lista de arquivos para o usuário escolher
+        const fileList = files.map((f, i) => {
+            // Extrair data do nome do arquivo
+            const dateMatch = f.name.match(/EspacoJ_(\d{4}-\d{2}-\d{2})\.json/);
+            const dateStr = dateMatch ? dateMatch[1] : 'data desconhecida';
+            return `${i + 1}. ${f.name} (${dateStr})`;
+        }).join('\n');
+        
+        const selectedIndex = prompt(
+            `Escolha o arquivo de backup para restaurar:\n\n${fileList}\n\nDigite o número do arquivo:`
+        );
+        
+        if (selectedIndex === null || selectedIndex === '') {
+            return;
+        }
+        
+        const index = parseInt(selectedIndex) - 1;
+        if (isNaN(index) || index < 0 || index >= files.length) {
+            showToast('❌ Número inválido', 'error');
+            return;
+        }
+        
+        const selectedFile = files[index];
+        
+        if (!confirm(`Tem certeza que deseja restaurar o backup "${selectedFile.name}"?\n\nTodos os dados atuais serão substituídos!`)) {
+            return;
+        }
+        
+        showToast(`Lendo arquivo ${selectedFile.name}...`, 'info');
+        
+        // Ler o arquivo
+        const result = await Filesystem.readFile({
+            path: `${backupFolder}/${selectedFile.name}`,
+            directory: directoryUsed,
+            encoding: Encoding.UTF8
+        });
+        
+        // Restaurar dados
+        await database.importData(result.data);
+        
+        showToast('✅ Backup restaurado com sucesso!', 'success');
+        loadHome();
+        
+    } catch (error) {
+        console.error('❌ Erro ao restaurar backup:', error);
+        showToast(`❌ Erro ao restaurar backup: ${error.message}`, 'error');
+    }
+}
+
+// Função para restaurar backup da pasta Downloads (Capacitor) - DEPRECATED
+async function restoreBackupFromDownloads() {
+    try {
+        const isCapacitor = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
+        
+        if (!isCapacitor) {
+            showToast('Esta funcionalidade está disponível apenas no app nativo Android', 'info');
+            return;
+        }
+        
+        // Obter plugin Filesystem
+        const plugin = await getFilesystemPlugin();
+        if (!plugin || !plugin.Filesystem || !plugin.Directory) {
+            showToast('❌ Plugin Filesystem não disponível', 'error');
+            return;
+        }
+        
+        const { Filesystem, Directory } = plugin;
+        
+        // Solicitar permissões
+        try {
+            await Filesystem.requestPermissions();
+        } catch (permError) {
+            console.warn('Erro ao solicitar permissões:', permError);
+        }
+        
+        // Listar arquivos na pasta EspacoJ-backups
+        const backupFolder = 'EspacoJ-backups';
+        let files = [];
+        let directoryUsed = Directory.ExternalStorage;
+        
+        try {
+            const result = await Filesystem.readdir({
+                path: backupFolder,
+                directory: Directory.ExternalStorage
+            });
+            files = result.files.filter(f => f.name.endsWith('.json') || f.name.endsWith('.db'));
+            directoryUsed = Directory.ExternalStorage;
+        } catch (e) {
+            // Tentar em Documents
+            try {
+                const result = await Filesystem.readdir({
+                    path: backupFolder,
+                    directory: Directory.Documents
+                });
+                files = result.files.filter(f => f.name.endsWith('.json') || f.name.endsWith('.db'));
+                directoryUsed = Directory.Documents;
+            } catch (e2) {
+                showToast('❌ Pasta EspacoJ-backups não encontrada ou vazia', 'error');
+                return;
+            }
+        }
+        
+        if (files.length === 0) {
+            showToast('❌ Nenhum arquivo de backup encontrado na pasta EspacoJ-backups', 'error');
+            return;
+        }
+        
+        // Mostrar lista de arquivos para o usuário escolher
+        const selectedIndex = prompt(`Escolha o arquivo de backup para restaurar:\n\n${files.map((f, i) => `${i + 1}. ${f.name}`).join('\n')}\n\nDigite o número do arquivo:`);
+        
+        if (selectedIndex === null || selectedIndex === '') {
+            return;
+        }
+        
+        const index = parseInt(selectedIndex) - 1;
+        if (isNaN(index) || index < 0 || index >= files.length) {
+            showToast('❌ Número inválido', 'error');
+            return;
+        }
+        
+        const selectedFile = files[index];
+        
+        if (!confirm(`Tem certeza que deseja restaurar o backup "${selectedFile.name}"?\n\nTodos os dados atuais serão substituídos!`)) {
+            return;
+        }
+        
+        showToast(`Lendo arquivo ${selectedFile.name}...`, 'info');
+        
+        // Ler o arquivo
+        const result = await Filesystem.readFile({
+            path: `${backupFolder}/${selectedFile.name}`,
+            directory: directoryUsed
+        });
+        const fileData = result.data;
+        
+        // Converter base64 para dados
+        const isJson = selectedFile.name.toLowerCase().endsWith('.json');
+        
+        if (isJson) {
+            // Decodificar base64 para string JSON
+            const jsonString = decodeURIComponent(escape(atob(fileData)));
+            await database.importData(jsonString);
+        } else {
+            // Decodificar base64 para ArrayBuffer (DB)
+            const binaryString = atob(fileData);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            await database.importDataFromDB(bytes.buffer);
+        }
+        
+        showToast('✅ Backup restaurado com sucesso!', 'success');
+        loadHome();
+        
+    } catch (error) {
+        console.error('❌ Erro ao restaurar backup:', error);
+        showToast(`❌ Erro ao restaurar backup: ${error.message}`, 'error');
+    }
+}
+
+// Abrir pasta de backups (Android) ou copiar caminho
+async function openBackupsFolder() {
+    try {
+        const downloadsPath = '/storage/emulated/0/Download/espacoJ-backups';
+        const fileUrl = `file://${downloadsPath}/`;
+        const isCapacitor = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
+        
+        if (isCapacitor && typeof Capacitor.openUrl === 'function') {
+            const opened = await Capacitor.openUrl({ url: fileUrl });
+            if (opened) {
+                return;
+            }
+        }
+        
+        // Fallback: copiar caminho e instruir usuário
+        try {
+            await navigator.clipboard.writeText(downloadsPath);
+            showToast('Caminho copiado: ' + downloadsPath, 'info');
+        } catch (_) {
+            // ignore
+        }
+        alert(
+            'Abra seu Gerenciador de Arquivos e navegue até:\\n\\n' +
+            'Download/espacoJ-backups\\n\\n' +
+            'Caminho completo:\\n' + downloadsPath
+        );
+    } catch (error) {
+        console.error('Erro ao abrir pasta de backups:', error);
+        showToast('Não foi possível abrir a pasta. Caminho: Download/espacoJ-backups', 'error');
+    }
+}
+
+function importBackup() {
+    const fileInput = document.getElementById('fileInput');
+    if (!fileInput) {
+        showToast('Erro: elemento de arquivo não encontrado', 'error');
+        return;
+    }
+
+    fileInput.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const fileName = file.name.toLowerCase();
+        const isJson = fileName.endsWith('.json');
+        const isDb = fileName.endsWith('.db') || fileName.endsWith('.sqlite') || fileName.endsWith('.sqlite3');
+
+        if (!isJson && !isDb) {
+            showToast('Arquivo inválido! Use um arquivo JSON ou DB (SQLite).', 'error');
+            fileInput.value = '';
+            return;
+        }
+
+        if (!confirm('Tem certeza que deseja importar este backup?\n\nTodos os dados atuais serão substituídos!')) {
+            fileInput.value = '';
+            return;
+        }
+
+        try {
+            showToast(`Importando backup ${isDb ? 'DB' : 'JSON'}...`, 'info');
+            
+            if (isDb) {
+                const arrayBuffer = await file.arrayBuffer();
+                await database.importDataFromDB(arrayBuffer);
+            } else {
+                const text = await file.text();
+                await database.importData(text);
+            }
+            
+            showToast('Backup importado com sucesso!', 'success');
+            fileInput.value = '';
+            loadHome();
+        } catch (error) {
+            console.error('Erro ao importar backup:', error);
+            showToast('Erro ao importar backup: ' + error.message, 'error');
+            fileInput.value = '';
+        }
+    };
+
+    fileInput.click();
+}
+
+// Função para gerar HTML standalone com dados embutidos
+async function exportStandaloneWithData() {
+    try {
+        showToast('Gerando HTML com dados embutidos...', 'info');
+        
+        // Exportar todos os dados
+        const jsonData = await database.exportData();
+        const data = JSON.parse(jsonData);
+        
+        // Obter o HTML do documento atual
+        let htmlContent = document.documentElement.outerHTML;
+        
+        // Remover script de dados embutidos existente, se houver
+        htmlContent = htmlContent.replace(/<script id="embedded-espacoj-data"[^>]*>[\s\S]*?<\/script>/gi, '');
+        
+        // Encontrar a posição antes do fechamento do body
+        const bodyEndIndex = htmlContent.lastIndexOf('</body>');
+        if (bodyEndIndex === -1) {
+            throw new Error('Não foi possível encontrar o fechamento do body');
+        }
+        
+        // Criar script com dados embutidos (escapar para HTML)
+        const dataJson = JSON.stringify(data).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+        const comment = '<!-- Dados embutidos do Espaco J -->';
+        const scriptOpen = '<script id="embedded-espacoj-data" type="application/json">';
+        const scriptEnd = '<' + '/script>';
+        const embeddedDataScript = '\n    ' + comment + '\n    ' + scriptOpen + dataJson + scriptEnd + '\n';
+        
+        // Inserir o script antes do fechamento do body
+        const newHtmlContent = htmlContent.slice(0, bodyEndIndex) + embeddedDataScript + htmlContent.slice(bodyEndIndex);
+        
+        // Criar blob e fazer download
+        const blob = new Blob([newHtmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `EspacoJ_Standalone_Com_Dados_${new Date().toISOString().split('T')[0]}.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        showToast('HTML com dados gerado com sucesso! Compartilhe este arquivo.', 'success');
+    } catch (error) {
+        console.error('Erro ao gerar HTML com dados:', error);
+        showToast('Erro ao gerar HTML: ' + error.message, 'error');
+    }
+}
+
+async function confirmClearData() {
+    if (!confirm('Tem certeza que deseja limpar TODOS os dados?\n\nEsta ação não pode ser desfeita!')) {
+        return;
+    }
+
+    if (!confirm('CONFIRMAÇÃO FINAL: Todos os dados serão perdidos permanentemente!\n\nDeseja continuar?')) {
+        return;
+    }
+
+    try {
+        await database.clearAllData();
+        showToast('Dados limpos com sucesso!', 'success');
+        loadHome();
+    } catch (error) {
+        console.error('Erro ao limpar dados:', error);
+        showToast('Erro ao limpar dados', 'error');
+    }
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    try {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('pt-BR');
+    } catch (error) {
+        return dateString;
+    }
+}
+
+function showToast(message, type = 'info') {
+    const toastContainer = document.querySelector('.toast-container');
+    if (!toastContainer) return;
+
+    const bgColor = {
+        'success': 'bg-success',
+        'error': 'bg-danger',
+        'warning': 'bg-warning',
+        'info': 'bg-info'
+    }[type] || 'bg-info';
+
+    const toastId = 'toast-' + Date.now();
+    const toastHtml = `
+        <div id="${toastId}" class="toast show" role="alert">
+            <div class="toast-header ${bgColor} text-white">
+                <strong class="me-auto">${type === 'success' ? 'Sucesso' : type === 'error' ? 'Erro' : 'Info'}</strong>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body">${escapeHtml(message)}</div>
+        </div>
+    `;
+
+    toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+
+    const toastElement = document.getElementById(toastId);
+    const toast = new bootstrap.Toast(toastElement, { delay: 3000 });
+    toast.show();
+
+    toastElement.addEventListener('hidden.bs.toast', () => {
+        toastElement.remove();
+    });
+}
+    </script>
+</body>
+</html>
+
